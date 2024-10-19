@@ -140,7 +140,7 @@ where
         self.inner
             .validator
             .validate_version_specific_fields(EngineApiMessageVersion::V1, payload_or_attrs)?;
-        Ok(self.inner.beacon_consensus.new_payload(payload, None, None).await?)
+        Ok(self.inner.beacon_consensus.new_payload(payload, sidecar).await?)
     }
 
     /// See also <https://github.com/ethereum/execution-apis/blob/584905270d8ad665718058060267061ecfd79ca5/src/engine/shanghai.md#engine_newpayloadv2>
@@ -156,7 +156,7 @@ where
         self.inner
             .validator
             .validate_version_specific_fields(EngineApiMessageVersion::V2, payload_or_attrs)?;
-        Ok(self.inner.beacon_consensus.new_payload(payload, None, None).await?)
+        Ok(self.inner.beacon_consensus.new_payload(payload, sidecar).await?)
     }
 
     /// See also <https://github.com/ethereum/execution-apis/blob/fe8e13c288c592ec154ce25c534e26cb7ce0530d/src/engine/cancun.md#engine_newpayloadv3>
@@ -178,7 +178,7 @@ where
 
         let cancun_fields = CancunPayloadFields { versioned_hashes, parent_beacon_block_root };
 
-        Ok(self.inner.beacon_consensus.new_payload(payload, Some(cancun_fields), None).await?)
+        Ok(self.inner.beacon_consensus.new_payload(payload, sidecar).await?)
     }
 
     /// See also <https://github.com/ethereum/execution-apis/blob/7907424db935b93c2fe6a3c0faab943adebe8557/src/engine/prague.md#engine_newpayloadv4>
@@ -203,13 +203,7 @@ where
 
         let cancun_fields = CancunPayloadFields { versioned_hashes, parent_beacon_block_root };
 
-        // HACK(onbjerg): We should have a pectra payload fields struct, this is just a temporary
-        // workaround.
-        Ok(self
-            .inner
-            .beacon_consensus
-            .new_payload(payload, Some(cancun_fields), Some(execution_requests))
-            .await?)
+        Ok(self.inner.beacon_consensus.new_payload(payload, sidecar).await?)
     }
 
     /// Sends a message to the beacon consensus engine to update the fork choice _without_

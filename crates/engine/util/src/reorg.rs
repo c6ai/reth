@@ -150,12 +150,7 @@ where
             let next = ready!(this.stream.poll_next_unpin(cx));
             let item = match (next, &this.last_forkchoice_state) {
                 (
-                    Some(BeaconEngineMessage::NewPayload {
-                        payload,
-                        cancun_fields,
-                        execution_requests,
-                        tx,
-                    }),
+                    Some(BeaconEngineMessage::NewPayload { payload, sidecar, tx }),
                     Some(last_forkchoice_state),
                 ) if this.forkchoice_states_forwarded > this.frequency &&
                         // Only enter reorg state if new payload attaches to current head.
@@ -177,8 +172,7 @@ where
                             this.payload_validator,
                             *this.depth,
                             payload.clone(),
-                            cancun_fields.clone(),
-                            execution_requests.clone(),
+                            sidecar.clone(),
                         ) {
                             Ok(result) => result,
                             Err(error) => {
@@ -187,8 +181,7 @@ where
                                 // the next one
                                 return Poll::Ready(Some(BeaconEngineMessage::NewPayload {
                                     payload,
-                                    cancun_fields,
-                                    execution_requests,
+                                    sidecar,
                                     tx,
                                 }))
                             }
@@ -208,17 +201,11 @@ where
 
                     let queue = VecDeque::from([
                         // Current payload
-                        BeaconEngineMessage::NewPayload {
-                            payload,
-                            cancun_fields,
-                            execution_requests,
-                            tx,
-                        },
+                        BeaconEngineMessage::NewPayload { payload, sidecar, tx },
                         // Reorg payload
                         BeaconEngineMessage::NewPayload {
                             payload: reorg_payload,
-                            cancun_fields: reorg_cancun_fields,
-                            execution_requests: reorg_execution_requests,
+                            sidecar: reorg_sidecar,
                             tx: reorg_payload_tx,
                         },
                         // Reorg forkchoice state
@@ -264,11 +251,7 @@ where
 
     // Ensure next payload is valid.
     let next_block = payload_validator
-        .ensure_well_formed_payload(
-            next_payload,
-            next_cancun_fields.into(),
-            next_execution_requests,
-        )
+        .ensure_well_formed_payload(next_payload, next_sidecar)
         .map_err(RethError::msg)?;
 
     // Fetch reorg target block depending on its depth and its parent.

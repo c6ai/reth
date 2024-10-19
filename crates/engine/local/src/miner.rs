@@ -221,9 +221,7 @@ where
         let (tx, rx) = oneshot::channel();
         self.to_engine.send(BeaconEngineMessage::NewPayload {
             payload: block_to_payload(payload.block().clone()),
-            cancun_fields,
-            // todo: prague
-            execution_requests: None,
+            sidecar,
             tx,
         })?;
 
